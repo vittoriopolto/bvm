@@ -16,8 +16,9 @@
   <div class="card mb-3"><div class="card-header">Consumazioni e vestiario</div><div class="card-body"><div class="row g-3">
     {% for f in bevande %}<div class="col-6 col-md">{% include "bvm/_campo.html" with f=f %}</div>{% endfor %}
   </div><div class="row g-3 mt-0">
-    <div class="col-md-6">{% include "bvm/_campo.html" with f=form.maglietta %}</div>
-    <div class="col-md-6" data-solo-atleti>{% include "bvm/_campo.html" with f=form.canotta %}</div>
+    <div class="col-md-4">{% include "bvm/_campo.html" with f=form.vestibilita %}</div>
+    <div class="col-md-4">{% include "bvm/_campo.html" with f=form.maglietta %}</div>
+    <div class="col-md-4" data-solo-atleti>{% include "bvm/_campo.html" with f=form.canotta %}</div>
   </div></div></div>
   <div class="card mb-3"><div class="card-header">Extra e note</div><div class="card-body"><div class="row g-3">
     <div class="col-md-4">{% include "bvm/_campo.html" with f=form.extra euro=1 %}</div>

@@ -52,8 +52,8 @@ class LoginForm(AuthenticationForm):
 
 class EdizioneForm(Stile, forms.ModelForm):
     ZONE = [
-        ("Soggiorni", "house-door", ["casette_45_numero", "casette_45_prezzo", "casette_67_numero", "casette_67_prezzo",
-                                     "tassa_soggiorno", "notti"]),
+        ("Soggiorni", "house-door", ["casette_45_numero", "casette_45_prezzo", "casette_67_numero", "casette_67_prezzo"]),
+        ("Tassa di soggiorno", "moon-stars", ["tassa_soggiorno", "notti"]),
         ("Costi partecipanti", "people", ["quota_4", "quota_5", "quota_6", "quota_7"]),
         ("Iscrizioni", "person-badge", ["costo_atleta", "costo_assicurazione", "costo_accompagnatore",
                                         "sconto_pernotto", "costo_bracciale", "costo_priority"]),
@@ -121,25 +121,14 @@ class CasettaSceltaField(forms.ModelChoiceField):
 
 class PartecipanteForm(Stile, forms.ModelForm):
     casetta = CasettaSceltaField(queryset=Casetta.objects.none(), required=False, empty_label="Senza casetta")
-    # Una sola tendina per modello e taglia: "M-XL" = maschile XL
-    maglietta = forms.ChoiceField(required=False, choices=[("", "Nessuna")] + [
-        (modello.label, [(f"{modello}-{t}", f"{modello.label} {t}") for t in Partecipante.Taglia.values])
-        for modello in Partecipante.Vestibilita])
 
     class Meta:
         model = Partecipante
-        exclude = ["edizione", "pagato", "vestibilita"]
+        exclude = ["edizione", "pagato"]
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        p = self.instance
-        if p.maglietta:
-            self.initial["maglietta"] = f"{p.vestibilita or p.sesso}-{p.maglietta}"
         self.fields["casetta"].queryset = self.instance.edizione.casette.annotate(occupati=Count("partecipanti")).order_by(Lower("nome"))
-
-    def clean_maglietta(self):
-        self.instance.vestibilita, _, taglia = self.cleaned_data["maglietta"].partition("-")
-        return taglia
 
 
 class GiocatoriField(forms.ModelMultipleChoiceField):

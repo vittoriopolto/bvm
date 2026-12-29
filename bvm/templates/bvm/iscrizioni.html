@@ -17,7 +17,7 @@
   <div class="foglio"><table id="iscritti" class="table table-sm mb-0 small" data-ordinabile>
     <thead><tr><th>Cognome</th><th>Nome</th><th>Sesso</th><th>Casetta</th><th>Tipo</th><th>Iscrizione</th><th>Squadre</th>
       {% for b in bevande %}<th class="text-center">{{ b }}</th>{% endfor %}
-      <th class="text-center">Maglietta</th><th class="text-center">Canotta</th><th class="text-end">Extra</th><th>Note</th><th class="text-end">Totale</th></tr></thead>
+      <th class="text-center">Vestibilità</th><th class="text-center">Maglietta</th><th class="text-center">Canotta</th><th class="text-end">Extra</th><th>Note</th><th class="text-end">Totale</th></tr></thead>
     <tbody>
     {% for r in righe %}{% with p=r.p %}
       <tr data-q="{{ p.cognome }}" data-sesso="{{ p.sesso }}" data-tipo="{{ p.tipo }}" data-casetta="{{ p.casetta_id|default:"nessuna" }}" data-tipo_casetta="{{ p.casetta.tipo }}" data-totale="{{ r.conto.totale|dec }}">
@@ -29,14 +29,14 @@
         <td class="text-nowrap"><span class="badge tipo-{{ p.tipo }}">{{ p.get_tipo_display }}</span></td>
         <td data-v="{{ p.squadre.all.0.nome }}">{% for s in p.squadre.all %}<div class="text-nowrap">{{ s.nome }} <span class="text-muted">{{ s.categoria }}</span></div>{% empty %}–{% endfor %}</td>
         {% for n in r.bevande %}<td class="text-center" data-v="{{ n|default:"" }}">{% if n %}<strong>{{ n }}</strong>{% else %}<span class="text-muted">·</span>{% endif %}</td>{% endfor %}
-        <td class="text-center text-nowrap" data-v="{{ r.ordine_maglietta }}">{{ p.nome_maglietta|default:"–" }}</td>
-        <td class="text-center" data-v="{{ r.ordine_canotta }}">{{ p.canotta|default:"–" }}</td>
+        <td class="text-center" data-v="{{ p.vestibilita }}">{{ p.vestibilita|default:"–" }}</td>
+        {% for t,ordine in r.taglie %}<td class="text-center" data-v="{{ ordine }}">{{ t|default:"–" }}</td>{% endfor %}
         <td class="text-end text-nowrap" data-v="{% if p.extra %}{{ p.extra|dec }}{% endif %}">{% if p.extra %}{{ p.extra|eur }}{% endif %}</td>
         <td class="nota" title="{{ p.note }}">{{ p.note|truncatechars:40 }}</td>
         <td class="text-end text-nowrap fw-semibold" data-v="{{ r.conto.totale|dec }}">{{ r.conto.totale|eur }}</td>
       </tr>{% endwith %}
     {% endfor %}
-      <tr data-vuota {% if righe %}hidden{% endif %}><td colspan="17" class="text-center text-muted py-4">Nessun iscritto trovato.</td></tr>
+      <tr data-vuota {% if righe %}hidden{% endif %}><td colspan="18" class="text-center text-muted py-4">Nessun iscritto trovato.</td></tr>
     </tbody></table></div>
 </div>
 {% endblock %}

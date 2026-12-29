@@ -106,7 +106,7 @@ class Edizione(models.Model):
         "magliette ordinate", null=True, blank=True, help_text="Vuoto = una per ogni taglia scelta dagli iscritti."
     )
 
-    tassa_soggiorno = euro("tassa di soggiorno a notte")
+    tassa_soggiorno = euro("a persona a notte", help_text="In Economics: tariffa × notti × persone in casetta.")
     notti = models.PositiveSmallIntegerField("notti", default=3)
 
     class Meta:
@@ -236,10 +236,6 @@ class Partecipante(models.Model):
         M = "M", "M"
         F = "F", "F"
 
-    class Vestibilita(models.TextChoices):
-        M = "M", "Maschile"
-        F = "F", "Femminile"
-
     class Taglia(models.TextChoices):
         S = "S", "S"
         M = "M", "M"
@@ -277,8 +273,8 @@ class Partecipante(models.Model):
     gin_bicchiere = models.PositiveSmallIntegerField("gin bicchiere", default=0)
     birra = models.PositiveSmallIntegerField("birra 400 ml", default=0)
 
+    vestibilita = models.CharField("vestibilità", max_length=1, choices=Sesso.choices, blank=True)
     maglietta = models.CharField("maglietta", max_length=3, choices=Taglia.choices, blank=True)
-    vestibilita = models.CharField("vestibilità", max_length=1, choices=Vestibilita.choices, blank=True)
     canotta = models.CharField("canotta", max_length=3, choices=Taglia.choices, blank=True, help_text="Solo atleti.")
 
     extra = models.DecimalField("extra (+/-)", max_digits=8, decimal_places=2, default=0,
@@ -293,16 +289,14 @@ class Partecipante(models.Model):
         return f"{self.cognome} {self.nome}"
 
     @property
-    def nome_maglietta(self):
-        return f"{self.get_vestibilita_display()} {self.maglietta}".strip() if self.maglietta else ""
-
-    @property
     def is_atleta(self):
         return self.tipo in self.ATLETI
 
     def clean(self):
         if self.canotta and not self.is_atleta:
             self.canotta = ""
+        if self.maglietta and not self.vestibilita:
+            raise ValidationError({"vestibilita": "Scegli M o F per la maglietta."})
         if self.casetta_id:
             if self.casetta.edizione_id != self.edizione_id:
                 raise ValidationError({"casetta": "La casetta è di un'altra edizione."})

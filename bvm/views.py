@@ -63,9 +63,8 @@ def iscrizioni(request, ed):
         totale += c["totale"]
         righe.append({
             "p": p, "conto": c, "bevande": [getattr(p, q) for q, _, _ in BEVANDE],
-            # numeri per ordinare le taglie da S a XXL, prima le maschili
-            "ordine_maglietta": (10 if p.vestibilita == "F" else 0) + taglie.index(p.maglietta) + 1 if p.maglietta else "",
-            "ordine_canotta": taglie.index(p.canotta) + 1 if p.canotta else "",
+            # ogni taglia con il suo numero, per ordinare da S a XXL
+            "taglie": [(t, taglie.index(t) + 1 if t else "") for t in (p.maglietta, p.canotta)],
         })
     return render(request, "bvm/iscrizioni.html", {
         "righe": righe, "totale": totale, "bevande": [n for _, _, n in BEVANDE],

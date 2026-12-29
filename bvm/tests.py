@@ -115,19 +115,16 @@ class PagineTest(Base):
         r = self.client.get("/iscrizioni/")
         self.assertContains(r, f'data-q="Rossi" data-sesso="M" data-tipo="atleta" data-casetta="{self.casa.pk}" data-tipo_casetta="45" data-totale="195.00"')
         self.assertContains(r, 'data-q="Verdi" data-sesso="F" data-tipo="accompagnatore" data-casetta="nessuna" data-tipo_casetta="" data-totale="30.00"')
-        self.assertContains(r, 'data-v="14">Femminile XL')
+        self.assertContains(r, '<td class="text-center" data-v="F">F</td>')
+        self.assertContains(r, '<td class="text-center" data-v="4">XL</td><td class="text-center" data-v="1">S</td>')
 
-    def test_maglietta_maschile_o_femminile(self):
-        self.client.post(reverse("iscritto_nuovo"), self.dati_persona(maglietta="F-XL"))
+    def test_vestibilita_e_maglietta(self):
+        url = reverse("iscritto_nuovo")
+        self.assertContains(self.client.post(url, self.dati_persona(maglietta="S")), "Scegli M o F")
+        self.client.post(url, self.dati_persona(vestibilita="F", maglietta="XL"))
         p = Partecipante.objects.get()
-        self.assertEqual((p.maglietta, p.vestibilita), ("XL", "F"))
-        url = reverse("iscritto", args=[p.pk])
-        self.assertContains(self.client.get(url), '<option value="F-XL" selected>Femminile XL</option>', html=True)
-        e = calcoli.economics(self.ed)
-        self.assertEqual(e["taglie_totali"], {"canotte": 0, "f": 1, "m": 0})
-        self.client.post(url, self.dati_persona(maglietta=""))
-        p.refresh_from_db()
-        self.assertEqual((p.maglietta, p.vestibilita), ("", ""))
+        self.assertEqual((p.vestibilita, p.maglietta), ("F", "XL"))
+        self.assertEqual(calcoli.economics(self.ed)["taglie_totali"], {"canotte": 0, "f": 1, "m": 0})
 
     def test_iscritto_canotta_solo_atleti_e_casetta_piena(self):
         url = reverse("iscritto_nuovo")
