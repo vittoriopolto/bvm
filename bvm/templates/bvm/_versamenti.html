@@ -1,0 +1,3 @@
+{% load bvm %}<div class="versamenti"><div class="fw-semibold text-nowrap">{{ totale|eur }}</div>
+{% for v in elenco %}<div class="versamento"><span>{{ v.importo|eur }} · {{ v.data|date:"d/m/Y"|default:"senza data" }} · {{ v.get_metodo_display }}</span><form method="post" action="{% url 'pagamento_elimina' v.pk %}" data-conferma="Cancellare il pagamento di {{ v.importo|eur }}?">{% csrf_token %}<button class="togli" title="Cancella" aria-label="Cancella il pagamento di {{ v.importo|eur }}"><i class="bi bi-x-lg"></i></button></form></div>{% endfor %}
+<button type="button" class="btn btn-sm btn-outline-primary mt-1" data-bs-toggle="modal" data-bs-target="#registra" data-url="{{ url }}" data-titolo="{{ nome }} {{ c.nome }}">Registra pagamento</button></div>

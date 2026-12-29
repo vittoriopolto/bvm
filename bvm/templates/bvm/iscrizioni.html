@@ -4,37 +4,39 @@
   <h2 class="page-title mb-0">Iscrizioni {{ edizione.anno }}</h2>
   <a class="btn btn-primary" href="{% url 'iscritto_nuovo' %}"><i class="bi bi-plus-lg me-1"></i>Nuovo iscritto</a>
 </div>
-<form method="get" class="card mb-3" data-filtri><div class="card-body py-3"><div class="row g-2 align-items-end">
-  <div class="col-md-3"><label class="form-label" for="q">Cognome</label><input id="q" name="q" value="{{ filtri.q }}" class="form-control" type="search" placeholder="Cerca…"></div>
-  <div class="col-md-2"><label class="form-label" for="ft">Tipo casetta</label><select id="ft" name="tipo_casetta" class="form-select"><option value="">Tutti</option>{% for v,n in tipi_casetta %}<option value="{{ v }}" {% if filtri.tipo_casetta == v %}selected{% endif %}>{{ n }}</option>{% endfor %}</select></div>
-  <div class="col-md-2"><label class="form-label" for="fc">Casetta</label><select id="fc" name="casetta" class="form-select"><option value="">Tutte</option><option value="nessuna" {% if filtri.casetta == "nessuna" %}selected{% endif %}>Senza casetta</option>{% for c in casette %}<option value="{{ c.pk }}" {% if filtri.casetta == c.pk|stringformat:"d" %}selected{% endif %}>{{ c.nome }}</option>{% endfor %}</select></div>
-  <div class="col-md-2"><label class="form-label" for="fi">Iscrizione</label><select id="fi" name="tipo" class="form-select"><option value="">Tutte</option>{% for v,n in tipi %}<option value="{{ v }}" {% if filtri.tipo == v %}selected{% endif %}>{{ n }}</option>{% endfor %}</select></div>
-  <div class="col-md-1"><label class="form-label" for="fs">Sesso</label><select id="fs" name="sesso" class="form-select"><option value="">Tutti</option><option {% if filtri.sesso == "M" %}selected{% endif %}>M</option><option {% if filtri.sesso == "F" %}selected{% endif %}>F</option></select></div>
-  <div class="col-md-2 d-flex gap-2"><button class="btn btn-dark">Filtra</button>{% if filtrato %}<a class="btn btn-outline-secondary" href="{% url 'iscrizioni' %}">Azzera</a>{% endif %}</div>
+<form class="card mb-3" data-filtri="#iscritti"><div class="card-body py-3"><div class="row g-2 align-items-end">
+  <div class="col-md-3"><label class="form-label" for="q">Cognome</label><input id="q" name="q" class="form-control" type="search" placeholder="Cerca…" autocomplete="off"></div>
+  <div class="col-md-2"><label class="form-label" for="ft">Tipo casetta</label><select id="ft" name="tipo_casetta" class="form-select"><option value="">Tutti</option>{% for v,n in tipi_casetta %}<option value="{{ v }}">{{ n }}</option>{% endfor %}</select></div>
+  <div class="col-md-2"><label class="form-label" for="fc">Casetta</label><select id="fc" name="casetta" class="form-select"><option value="">Tutte</option><option value="nessuna">Senza casetta</option>{% for c in casette %}<option value="{{ c.pk }}">{{ c.nome }}</option>{% endfor %}</select></div>
+  <div class="col-md-2"><label class="form-label" for="fi">Iscrizione</label><select id="fi" name="tipo" class="form-select"><option value="">Tutte</option>{% for v,n in tipi %}<option value="{{ v }}">{{ n }}</option>{% endfor %}</select></div>
+  <div class="col-md-1"><label class="form-label" for="fs">Sesso</label><select id="fs" name="sesso" class="form-select"><option value="">Tutti</option><option>M</option><option>F</option></select></div>
+  <div class="col-md-2 d-flex gap-2"><button type="reset" class="btn btn-outline-secondary" hidden>Azzera</button></div>
 </div></div></form>
 <div class="card">
-  <div class="month-header"><h5>{{ righe|length }}{% if filtrato %} su {{ n_totale }}{% endif %} iscritti</h5><div>Totale <strong>{{ totale|eur }}</strong></div></div>
-  <div class="foglio"><table class="table table-sm table-hover mb-0 small">
-    <thead><tr><th>Cognome e nome</th><th>Sesso</th><th>Casetta</th><th>Tipo</th><th>Iscrizione</th><th>Squadre</th>
+  <div class="month-header"><h5><span data-conteggio>{{ righe|length }}</span> iscritti</h5><div>Totale <strong data-somma>{{ totale|eur }}</strong></div></div>
+  <div class="foglio"><table id="iscritti" class="table table-sm mb-0 small" data-ordinabile>
+    <thead><tr><th>Cognome</th><th>Nome</th><th>Sesso</th><th>Casetta</th><th>Tipo</th><th>Iscrizione</th><th>Squadre</th>
       {% for b in bevande %}<th class="text-center">{{ b }}</th>{% endfor %}
       <th class="text-center">Maglietta</th><th class="text-center">Canotta</th><th class="text-end">Extra</th><th>Note</th><th class="text-end">Totale</th></tr></thead>
     <tbody>
     {% for r in righe %}{% with p=r.p %}
-      <tr>
-        <td class="fw-semibold text-nowrap"><a class="text-reset" href="{% url 'iscritto' p.pk %}">{{ p.cognome }} {{ p.nome }}</a></td>
+      <tr data-q="{{ p.cognome }}" data-sesso="{{ p.sesso }}" data-tipo="{{ p.tipo }}" data-casetta="{{ p.casetta_id|default:"nessuna" }}" data-tipo_casetta="{{ p.casetta.tipo }}" data-totale="{{ r.conto.totale|dec }}">
+        <td class="fw-semibold text-nowrap"><a class="text-reset" href="{% url 'iscritto' p.pk %}">{{ p.cognome }}</a></td>
+        <td class="fw-semibold text-nowrap"><a class="text-reset" href="{% url 'iscritto' p.pk %}">{{ p.nome }}</a></td>
         <td>{{ p.sesso }}</td>
-        <td class="text-nowrap">{{ p.casetta.nome|default:"–" }}</td>
-        <td class="text-nowrap">{% if p.casetta %}{{ p.casetta.posti }} persone{% else %}–{% endif %}</td>
+        <td class="text-nowrap" data-v="{{ p.casetta.nome }}">{{ p.casetta.nome|default:"–" }}</td>
+        <td class="text-nowrap" data-v="{{ p.casetta.posti }}">{% if p.casetta %}{{ p.casetta.posti }} persone{% else %}–{% endif %}</td>
         <td class="text-nowrap"><span class="badge tipo-{{ p.tipo }}">{{ p.get_tipo_display }}</span></td>
-        <td>{% for s in p.squadre.all %}<div class="text-nowrap">{{ s.nome }} <span class="text-muted">{{ s.categoria }}</span></div>{% empty %}–{% endfor %}</td>
-        {% for n in r.bevande %}<td class="text-center">{% if n %}<strong>{{ n }}</strong>{% else %}<span class="text-muted">·</span>{% endif %}</td>{% endfor %}
-        <td class="text-center text-nowrap">{% if p.maglietta %}{{ p.maglietta }}{% if p.vestibilita %} <span class="text-muted">{{ p.vestibilita }}</span>{% endif %}{% else %}–{% endif %}</td>
-        <td class="text-center">{{ p.canotta|default:"–" }}</td>
-        <td class="text-end text-nowrap">{% if p.extra %}{{ p.extra|eur }}{% endif %}</td>
+        <td data-v="{{ p.squadre.all.0.nome }}">{% for s in p.squadre.all %}<div class="text-nowrap">{{ s.nome }} <span class="text-muted">{{ s.categoria }}</span></div>{% empty %}–{% endfor %}</td>
+        {% for n in r.bevande %}<td class="text-center" data-v="{{ n|default:"" }}">{% if n %}<strong>{{ n }}</strong>{% else %}<span class="text-muted">·</span>{% endif %}</td>{% endfor %}
+        <td class="text-center text-nowrap" data-v="{{ r.ordine_maglietta }}">{{ p.nome_maglietta|default:"–" }}</td>
+        <td class="text-center" data-v="{{ r.ordine_canotta }}">{{ p.canotta|default:"–" }}</td>
+        <td class="text-end text-nowrap" data-v="{% if p.extra %}{{ p.extra|dec }}{% endif %}">{% if p.extra %}{{ p.extra|eur }}{% endif %}</td>
         <td class="nota" title="{{ p.note }}">{{ p.note|truncatechars:40 }}</td>
-        <td class="text-end text-nowrap fw-semibold">{{ r.conto.totale|eur }}</td>
+        <td class="text-end text-nowrap fw-semibold" data-v="{{ r.conto.totale|dec }}">{{ r.conto.totale|eur }}</td>
       </tr>{% endwith %}
-    {% empty %}<tr><td colspan="16" class="text-center text-muted py-4">Nessun iscritto{% if filtrato %} con questi filtri{% endif %}.</td></tr>{% endfor %}
+    {% endfor %}
+      <tr data-vuota {% if righe %}hidden{% endif %}><td colspan="17" class="text-center text-muted py-4">Nessun iscritto trovato.</td></tr>
     </tbody></table></div>
 </div>
 {% endblock %}

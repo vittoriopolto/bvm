@@ -1,7 +1,7 @@
 """Tutti i conti: quanto paga ogni iscritto, ogni casetta e il riepilogo dell'edizione."""
 from collections import Counter
 
-from .models import BEVANDE, ZERO, Casetta, Partecipante, Squadra, VoceExtra
+from .models import BEVANDE, ZERO, Casetta, Pagamento, Partecipante, Squadra, VoceExtra
 
 Tipo = Partecipante.Tipo
 
@@ -49,13 +49,16 @@ def pagamenti(ed):
         elif totale:
             senza.append({"persona": p, "totale": totale})
     righe = []
-    for c in ed.casette.select_related("referente"):
+    for c in ed.casette.select_related("referente").prefetch_related("pagamenti"):
         r = per_casetta.get(c.pk, {"totale": ZERO, "persone": 0})
-        righe.append({"casetta": c, **r, "differenza": r["totale"] - c.acconto - c.saldo})
+        versati = {t: [v for v in c.pagamenti.all() if v.tipo == t] for t in Pagamento.Tipo.values}
+        acconto, saldo = (sum((v.importo for v in versati[t]), ZERO) for t in ("acconto", "saldo"))
+        righe.append({"casetta": c, **r, "versati": versati, "acconto": acconto, "saldo": saldo,
+                      "differenza": r["totale"] - acconto - saldo})
     totali = {
         "totale": sum((r["totale"] for r in righe), ZERO),
-        "acconto": sum((r["casetta"].acconto for r in righe), ZERO),
-        "saldo": sum((r["casetta"].saldo for r in righe), ZERO),
+        "acconto": sum((r["acconto"] for r in righe), ZERO),
+        "saldo": sum((r["saldo"] for r in righe), ZERO),
         "differenza": sum((r["differenza"] for r in righe), ZERO),
     }
     return righe, senza, totali
@@ -103,6 +106,7 @@ def economics(ed):
             "f": sum(p.maglietta == t and p.vestibilita == "F" for p in persone),
             "m": sum(p.maglietta == t and p.vestibilita != "F" for p in persone),
         })
+    taglie_totali = {k: sum(t[k] for t in taglie) for k in ("canotte", "f", "m")}
 
     voci = {t: [] for t in VoceExtra.Tipo.values}
     for v in ed.voci.all():
@@ -124,12 +128,12 @@ def economics(ed):
     uscite = sum((g["totale"] for g in gruppi), ZERO) + costi_fissi
 
     da_iscritti = sum((conto(p, ed)["totale"] for p in persone), ZERO)
-    incassato = sum((c.acconto + c.saldo for c in ed.casette.all()), ZERO)
+    incassato = sum((v.importo for v in Pagamento.objects.filter(casetta__edizione=ed)), ZERO)
     incassato += sum((conto(p, ed)["totale"] for p in persone if p.pagato and not p.casetta_id), ZERO)
     previsti = da_iscritti + altre_entrate
     ricevuti = incassato + altre_entrate
     return {
-        "gruppi": gruppi, "voci": voci, "taglie": taglie, "tipi": [(t.label, tipi[t]) for t in Tipo],
+        "gruppi": gruppi, "voci": voci, "taglie": taglie, "taglie_totali": taglie_totali, "tipi": [(t.label, tipi[t]) for t in Tipo],
         "n_iscritti": len(persone), "n_squadre": sum(n_squadre.values()), "n_casette": sum(casette.values()),
         "magliette_scelte": scelte,
         "costi_fissi": costi_fissi, "altre_entrate": altre_entrate, "investimento": investimento,

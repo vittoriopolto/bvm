@@ -18,7 +18,7 @@ from django.db import transaction
 from openpyxl import load_workbook
 
 from bvm import calcoli
-from bvm.models import Casetta, Edizione, Partecipante, Squadra, VoceExtra
+from bvm.models import Casetta, Edizione, Pagamento, Partecipante, Squadra, VoceExtra
 
 T = Partecipante.Tipo
 COLONNE_SQUADRE = {  # colonna: (categoria, giocatori che dividono il costo)
@@ -26,7 +26,7 @@ COLONNE_SQUADRE = {  # colonna: (categoria, giocatori che dividono il costo)
     "AK": ("3x3", 3), "AL": ("3x3", 4), "AM": ("3x3", 5),
     "AN": ("4x4", 4), "AO": ("4x4", 5), "AP": ("4x4", 6),
 }
-METODI = {"cash": "contanti", "bonifico": "bonifico", "scalare": "scalato"}
+METODI = {"cash": "contanti", "satispay": "satispay", "bonifico": "bonifico", "scalare": "scalato"}
 
 
 def testo(v):
@@ -319,7 +319,9 @@ class Command(BaseCommand):
             c = per_nome.get(chiave(riga[1]))
             if c and c.pk not in elenco:
                 elenco[c.pk] = (soldi(riga[5]), soldi(riga[6]))
-        for c in self.casette.values():
+        for c in self.casette.values():  # importi di lavoro: alla fine diventano righe di Pagamento
+            c.acconto_data = c.saldo_data = None
+            c.acconto_metodo = c.saldo_metodo = "bonifico"
             acconto, saldo = elenco.get(c.pk, (Decimal(0), Decimal(0)))
             a, s = acconti.get(c.pk), saldi.get(c.pk)
             c.acconto = acconto
@@ -339,15 +341,17 @@ class Command(BaseCommand):
                 origine.note = f"Nel file il saldo comprendeva anche {p} ({quota} €), che dorme in {destinazione}."
                 destinazione.note = f"Il saldo comprende {p} ({quota} €), pagato con {origine}."
         # Un incasso segnato con una casetta può comprendere le entrate senza iscrizione
-        for c in per_pk.values():
-            c.save()
         for riga in calcoli.pagamenti(self.ed)[0]:
+            c = per_pk[riga["casetta"].pk]
             for nome, importo in self.senza_iscrizione:
-                if riga["differenza"] == -importo:
-                    c = per_pk[riga["casetta"].pk]
+                if riga["totale"] - c.acconto - c.saldo == -importo:
                     c.saldo -= importo
                     c.note = f"{c.note} Tolti dal saldo {importo} € di {nome}, registrati tra le altre entrate.".strip()
-                    c.save()
+            c.save()
+            for tipo in Pagamento.Tipo.values:
+                if getattr(c, tipo):
+                    c.pagamenti.create(tipo=tipo, importo=getattr(c, tipo), data=getattr(c, f"{tipo}_data"),
+                                       metodo=getattr(c, f"{tipo}_metodo"))
 
     # --- case reali e referenti ---
 

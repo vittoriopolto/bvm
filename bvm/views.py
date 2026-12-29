@@ -7,13 +7,14 @@ from django.db import transaction
 from django.db.models import Count, Q
 from django.db.models.functions import Lower
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from . import calcoli
 from .context import edizione_corrente
 from .forms import (CasettaForm, EdizioneForm, PagamentoForm, PartecipanteForm, SquadraForm, UtenteForm, VociFormSet)
-from .models import BEVANDE, ZERO, Casetta, Edizione, Partecipante, Squadra, User, VoceExtra
+from .models import BEVANDE, ZERO, Casetta, Edizione, Pagamento, Partecipante, Squadra, User, VoceExtra
 
 
 def solo_admin(vista):
@@ -54,30 +55,21 @@ def cambia_edizione(request):
 
 @con_edizione
 def iscrizioni(request, ed):
-    g = request.GET
-    qs = calcoli.con_dettagli(ed)
-    if g.get("q"):
-        qs = qs.filter(cognome__icontains=g["q"].strip())
-    if g.get("tipo_casetta") in Casetta.TIPI:
-        qs = qs.filter(casetta__posti__in=Casetta.TIPI[g["tipo_casetta"]])
-    if g.get("casetta") == "nessuna":
-        qs = qs.filter(casetta=None)
-    elif g.get("casetta", "").isdigit():
-        qs = qs.filter(casetta_id=int(g["casetta"]))
-    if g.get("tipo") in Partecipante.Tipo.values:
-        qs = qs.filter(tipo=g["tipo"])
-    if g.get("sesso") in Partecipante.Sesso.values:
-        qs = qs.filter(sesso=g["sesso"])
+    # Ricerca, filtri e ordinamento li fa il browser (app.js) su tutte le righe
+    taglie = Partecipante.Taglia.values
     righe, totale = [], ZERO
-    for p in qs:
+    for p in calcoli.con_dettagli(ed):
         c = calcoli.conto(p, ed)
         totale += c["totale"]
-        righe.append({"p": p, "conto": c, "bevande": [getattr(p, q) for q, _, _ in BEVANDE]})
+        righe.append({
+            "p": p, "conto": c, "bevande": [getattr(p, q) for q, _, _ in BEVANDE],
+            # numeri per ordinare le taglie da S a XXL, prima le maschili
+            "ordine_maglietta": (10 if p.vestibilita == "F" else 0) + taglie.index(p.maglietta) + 1 if p.maglietta else "",
+            "ordine_canotta": taglie.index(p.canotta) + 1 if p.canotta else "",
+        })
     return render(request, "bvm/iscrizioni.html", {
         "righe": righe, "totale": totale, "bevande": [n for _, _, n in BEVANDE],
         "casette": ed.casette.all(), "tipi_casetta": Casetta.NOMI_TIPO.items(), "tipi": Partecipante.Tipo.choices,
-        "filtri": g, "filtrato": any(g.get(k) for k in ("q", "tipo_casetta", "casetta", "tipo", "sesso")),
-        "n_totale": ed.partecipanti.count(),
     })
 
 
@@ -149,7 +141,7 @@ def casetta(request, ed, pk=None):
 @con_edizione
 def casetta_elimina(request, ed, pk):
     c = get_object_or_404(ed.casette, pk=pk)
-    if c.partecipanti.exists() or c.acconto or c.saldo:
+    if c.partecipanti.exists() or c.pagamenti.exists():
         messages.error(request, "Si può eliminare solo una casetta vuota e senza pagamenti.")
         return redirect("casetta", pk=pk)
     c.delete()
@@ -189,20 +181,28 @@ def squadra_elimina(request, ed, pk):
 @con_edizione
 def pagamenti(request, ed):
     righe, senza, totali = calcoli.pagamenti(ed)
-    return render(request, "bvm/pagamenti.html", {"righe": righe, "senza": senza, "totali": totali})
+    return render(request, "bvm/pagamenti.html", {"righe": righe, "senza": senza, "totali": totali, "form": PagamentoForm()})
 
 
 @require_POST
 @con_edizione
-def pagamento(request, ed, pk):
+def pagamento_nuovo(request, ed, pk, tipo):
     c = get_object_or_404(ed.casette, pk=pk)
-    form = PagamentoForm(request.POST, instance=c)
+    form = PagamentoForm(request.POST, instance=Pagamento(casetta=c, tipo=tipo))
     if form.is_valid():
         form.save()
-        messages.success(request, f"Pagamenti di {c} aggiornati.")
     else:
-        messages.error(request, f"{c}: importi non validi.")
-    return redirect("pagamenti")
+        errori = " ".join(e for elenco in form.errors.values() for e in elenco)
+        messages.error(request, f"{c}: pagamento non registrato. {errori}")
+    return redirect(f"{reverse('pagamenti')}#c{c.pk}")
+
+
+@require_POST
+@con_edizione
+def pagamento_elimina(request, ed, pk):
+    p = get_object_or_404(Pagamento, pk=pk, casetta__edizione=ed)
+    p.delete()
+    return redirect(f"{reverse('pagamenti')}#c{p.casetta_id}")
 
 
 @solo_admin

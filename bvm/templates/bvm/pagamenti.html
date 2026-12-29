@@ -2,16 +2,24 @@
 {% block content %}
 <h2 class="page-title mb-4">Pagamenti {{ edizione.anno }}</h2>
 <div class="card mb-4"><div class="table-responsive"><table class="table table-hover mb-0">
-  <thead><tr><th>Casetta</th><th>Referente</th><th class="text-center">Persone</th><th class="text-end">Totale</th><th>Acconto</th><th>Saldo</th><th></th><th class="text-end">Differenza</th></tr></thead><tbody>
-  {% for r in righe %}{% with c=r.casetta %}<tr>
+  <thead><tr><th>Casetta</th><th>Referente</th><th class="text-center">Persone</th><th class="text-end">Totale</th><th>Acconto</th><th>Saldo</th><th class="text-end">Differenza</th></tr></thead><tbody>
+  {% for r in righe %}{% with c=r.casetta %}<tr id="c{{ c.pk }}">
     <td><a class="text-reset fw-semibold" href="{% url 'casetta' c.pk %}">{{ c.nome }}</a><div class="small text-muted">{{ c.nome_tipo }}</div></td>
     <td>{{ c.referente|default:"–" }}</td><td class="text-center">{{ r.persone }}/{{ c.posti }}</td><td class="text-end text-nowrap fw-semibold">{{ r.totale|eur }}</td>
-    <td><input form="p{{ c.pk }}" type="number" step="0.01" min="0" name="acconto" value="{{ c.acconto|dec }}" class="form-control form-control-sm importo" aria-label="Acconto {{ c.nome }}"><div class="small text-muted">{{ c.acconto_data|date:"d/m/Y" }} {{ c.get_acconto_metodo_display }}</div></td>
-    <td><input form="p{{ c.pk }}" type="number" step="0.01" min="0" name="saldo" value="{{ c.saldo|dec }}" class="form-control form-control-sm importo" aria-label="Saldo {{ c.nome }}"><div class="small text-muted">{{ c.saldo_data|date:"d/m/Y" }} {{ c.get_saldo_metodo_display }}</div></td>
-    <td><form id="p{{ c.pk }}" method="post" action="{% url 'pagamento' c.pk %}">{% csrf_token %}<button class="btn btn-sm btn-outline-primary">Salva</button></form></td>
+    {% url 'nuovo_acconto' c.pk as u %}<td>{% include "bvm/_versamenti.html" with nome="Acconto" totale=r.acconto elenco=r.versati.acconto url=u %}</td>
+    {% url 'nuovo_saldo' c.pk as u %}<td>{% include "bvm/_versamenti.html" with nome="Saldo" totale=r.saldo elenco=r.versati.saldo url=u %}</td>
     <td class="text-end text-nowrap">{% if r.differenza == 0 %}<span class="badge badge-pagato">0,00 €</span>{% elif r.differenza > 0 %}<span class="badge badge-dapagare">{{ r.differenza|eur }}</span>{% else %}<span class="badge badge-verificare">{{ r.differenza|eur }}</span>{% endif %}</td></tr>{% endwith %}
-  {% empty %}<tr><td colspan="8" class="text-center text-muted py-4">Nessuna casetta prenotata.</td></tr>{% endfor %}
-  </tbody><tfoot><tr class="table-light fw-bold"><td colspan="3">Totale</td><td class="text-end text-nowrap">{{ totali.totale|eur }}</td><td class="text-nowrap">{{ totali.acconto|eur }}</td><td class="text-nowrap">{{ totali.saldo|eur }}</td><td></td><td class="text-end text-nowrap">{{ totali.differenza|eur }}</td></tr></tfoot></table></div></div>
+  {% empty %}<tr><td colspan="7" class="text-center text-muted py-4">Nessuna casetta prenotata.</td></tr>{% endfor %}
+  </tbody><tfoot><tr class="table-light fw-bold"><td colspan="3">Totale</td><td class="text-end text-nowrap">{{ totali.totale|eur }}</td><td class="text-nowrap">{{ totali.acconto|eur }}</td><td class="text-nowrap">{{ totali.saldo|eur }}</td><td class="text-end text-nowrap">{{ totali.differenza|eur }}</td></tr></tfoot></table></div></div>
 {% if senza %}<div class="card stretta"><div class="card-header">Iscritti senza casetta</div><table class="table mb-0"><tbody>{% for r in senza %}<tr><td><a href="{% url 'iscritto' r.persona.pk %}">{{ r.persona }}</a></td><td>{{ r.persona.get_tipo_display }}</td><td class="text-end">{{ r.totale|eur }}</td>
 <td class="text-end"><form method="post" action="{% url 'iscritto_pagato' r.persona.pk %}">{% csrf_token %}{% if r.persona.pagato %}<span class="badge badge-pagato me-2">Pagato</span><button class="btn btn-sm btn-link">Annulla</button>{% else %}<button class="btn btn-sm btn-outline-primary">Segna pagato</button>{% endif %}</form></td></tr>{% endfor %}</tbody></table></div>{% endif %}
+<div class="modal fade" id="registra" tabindex="-1" aria-labelledby="registra-titolo" aria-hidden="true"><div class="modal-dialog modal-dialog-centered modal-sm"><form method="post" class="modal-content" data-una-volta>{% csrf_token %}
+  <div class="modal-header"><h5 class="modal-title" id="registra-titolo">Registra pagamento</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Chiudi"></button></div>
+  <div class="modal-body d-grid gap-3">
+    <div>{% include "bvm/_campo.html" with f=form.importo euro=1 %}</div>
+    <div>{% include "bvm/_campo.html" with f=form.metodo %}</div>
+    <div>{% include "bvm/_campo.html" with f=form.data %}</div>
+  </div>
+  <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Annulla</button><button class="btn btn-primary">Registra</button></div>
+</form></div></div>
 {% endblock %}

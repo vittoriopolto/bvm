@@ -41,12 +41,21 @@ a{color:var(--bvt-red)}a:hover{color:var(--bvt-red-dark)}
 .stretta{max-width:1100px;margin-left:auto;margin-right:auto}
 .scelta-anno{background-color:#222;color:#fff;border-color:#444;font-weight:700;width:auto}
 .foglio{overflow:auto;max-height:calc(100vh - 210px);min-height:260px;border-radius:0 0 .75rem .75rem}
-.foglio thead th{position:sticky;top:0;background:#fff;z-index:2;box-shadow:0 1px 0 #ddd;vertical-align:bottom}
-.foglio td:first-child,.foglio th:first-child{position:sticky;left:0;background:#fff;z-index:1;padding-left:1rem}
+.foglio thead th{position:sticky;top:0;background:var(--bvt-red);color:#fff;z-index:2;box-shadow:1px 0 0 var(--bvt-red);vertical-align:middle;padding-top:.6rem;padding-bottom:.6rem}
+.foglio thead th button{all:unset;cursor:pointer;white-space:nowrap}
+.foglio thead th button::after{content:"↕";margin-left:.3rem;opacity:.6}
+.foglio thead th button:hover::after{opacity:1}
+.foglio thead th button:focus-visible{outline:2px solid #fff;outline-offset:3px}
+.foglio thead th[aria-sort=ascending] button::after{content:"↑";opacity:1}
+.foglio thead th[aria-sort=descending] button::after{content:"↓";opacity:1}
+.foglio tbody tr:not([data-vuota]):hover>td{background:#fbe3e7}
+.foglio td:first-child,.foglio th:first-child{position:sticky;left:0;z-index:1;padding-left:1rem}
+.foglio td:first-child{background:#fff}
 .foglio th:first-child{z-index:3}
 .foglio th:last-child,.foglio td:last-child{padding-right:1rem}
 .nota{max-width:260px}
-.importo{width:110px}
+.versamento{display:flex;align-items:center;gap:.35rem;font-size:.75rem;color:#666;white-space:nowrap}
+.versamento .togli{border:0;background:none;padding:.1rem .25rem;color:#999;font-size:.65rem;line-height:1}.versamento .togli:hover{color:var(--bvt-red)}
 .badge[class*=tipo-]{background:#6c757d}
 .badge.tipo-atleta{background:var(--bvt-black)}.badge.tipo-atleta_ass{background:var(--bvt-red)}
 .conto{position:sticky;top:1rem}
@@ -63,6 +72,7 @@ a{color:var(--bvt-red)}a:hover{color:var(--bvt-red-dark)}
 .card .table td:first-child:not(.ps-3),.card .table th:first-child{padding-left:1rem}
 .card .table td.ps-3:first-child{padding-left:1.75rem!important}
 .card .table td:last-child,.card .table th:last-child{padding-right:1rem}
-.foglio th:last-child,.foglio td:last-child{position:sticky;right:0;background:#fff;z-index:1;box-shadow:-1px 0 0 #eee}
+.foglio td:last-child{position:sticky;right:0;background:#fff;z-index:1;box-shadow:-1px 0 0 #eee}
+.foglio th:last-child{right:0}
 .foglio th:last-child{z-index:3}
 .voce .importo-voce{flex:0 0 170px}

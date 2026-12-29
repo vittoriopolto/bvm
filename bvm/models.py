@@ -145,22 +145,11 @@ class Casetta(models.Model):
         SEI = 6, "6 persone in casetta 6/7"
         SETTE = 7, "7 persone in casetta 6/7"
 
-    class Metodo(models.TextChoices):
-        CONTANTI = "contanti", "Contanti"
-        BONIFICO = "bonifico", "Bonifico"
-        SCALATO = "scalato", "Scalato"
-
     edizione = models.ForeignKey(Edizione, on_delete=models.CASCADE, related_name="casette")
     nome = models.CharField("nome casetta", max_length=80)
     posti = models.PositiveSmallIntegerField("tipo", choices=Posti.choices)
     referente = models.ForeignKey("Partecipante", on_delete=models.SET_NULL, null=True, blank=True, related_name="+")
 
-    acconto = euro("acconto")
-    acconto_data = models.DateField("data acconto", null=True, blank=True)
-    acconto_metodo = models.CharField("metodo acconto", max_length=10, choices=Metodo.choices, blank=True)
-    saldo = euro("saldo")
-    saldo_data = models.DateField("data saldo", null=True, blank=True)
-    saldo_metodo = models.CharField("metodo saldo", max_length=10, choices=Metodo.choices, blank=True)
     note = models.TextField("note", blank=True)
 
     numero_reale = models.CharField("numero casa", max_length=10, blank=True)
@@ -209,6 +198,32 @@ class Casetta(models.Model):
             raise ValidationError({"posti": f"In questa casetta ci sono già {self.partecipanti.count()} persone."})
 
 
+class Pagamento(models.Model):
+    """Un versamento di una casetta: acconto e saldo possono arrivare in più volte."""
+
+    class Tipo(models.TextChoices):
+        ACCONTO = "acconto", "Acconto"
+        SALDO = "saldo", "Saldo"
+
+    class Metodo(models.TextChoices):
+        CONTANTI = "contanti", "Cash"
+        SATISPAY = "satispay", "Satispay"
+        BONIFICO = "bonifico", "Bonifico"
+        SCALATO = "scalato", "Scalare"
+
+    casetta = models.ForeignKey(Casetta, on_delete=models.CASCADE, related_name="pagamenti")
+    tipo = models.CharField(max_length=10, choices=Tipo.choices)
+    importo = models.DecimalField("cifra", max_digits=9, decimal_places=2, validators=[MinValueValidator(Decimal("0.01"))])
+    metodo = models.CharField("metodo", max_length=10, choices=Metodo.choices)
+    data = models.DateField("data", null=True)  # vuota solo in alcuni pagamenti importati dal 2026
+
+    class Meta:
+        ordering = ["data", "pk"]
+
+    def __str__(self):
+        return f"{self.get_tipo_display()} {self.casetta}"
+
+
 class Partecipante(models.Model):
     class Tipo(models.TextChoices):
         ATLETA = "atleta", "Atleta"
@@ -220,6 +235,10 @@ class Partecipante(models.Model):
     class Sesso(models.TextChoices):
         M = "M", "M"
         F = "F", "F"
+
+    class Vestibilita(models.TextChoices):
+        M = "M", "Maschile"
+        F = "F", "Femminile"
 
     class Taglia(models.TextChoices):
         S = "S", "S"
@@ -259,7 +278,7 @@ class Partecipante(models.Model):
     birra = models.PositiveSmallIntegerField("birra 400 ml", default=0)
 
     maglietta = models.CharField("maglietta", max_length=3, choices=Taglia.choices, blank=True)
-    vestibilita = models.CharField("vestibilità", max_length=1, choices=Sesso.choices, blank=True)
+    vestibilita = models.CharField("vestibilità", max_length=1, choices=Vestibilita.choices, blank=True)
     canotta = models.CharField("canotta", max_length=3, choices=Taglia.choices, blank=True, help_text="Solo atleti.")
 
     extra = models.DecimalField("extra (+/-)", max_digits=8, decimal_places=2, default=0,
@@ -272,6 +291,10 @@ class Partecipante(models.Model):
 
     def __str__(self):
         return f"{self.cognome} {self.nome}"
+
+    @property
+    def nome_maglietta(self):
+        return f"{self.get_vestibilita_display()} {self.maglietta}".strip() if self.maglietta else ""
 
     @property
     def is_atleta(self):

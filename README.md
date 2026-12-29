@@ -7,7 +7,7 @@ App Django + PostgreSQL per gestire il gruppo alla Beach Volley Marathon. Sostit
 | **Iscrizioni** | Elenco di tutti gli iscritti, filtrabile per cognome, tipo e nome casetta, tipo iscrizione, sesso |
 | **Casette** | Casette prenotate, posti e disponibilità residua |
 | **Squadre** | 2x2, 3x3, 4x4 con i giocatori: il costo si divide tra loro |
-| **Pagamenti** | Per casetta: totale, acconto, saldo, differenza |
+| **Pagamenti** | Per casetta: totale, acconti e saldi (uno o più versamenti con cifra, metodo e data), differenza |
 | **Economics** | Uscite, ingressi e cassa dell'edizione (solo admin) |
 | **Live** | Numero della casa reale, check-in e check-out; pensata per il telefono |
 | **Configuratore** | Prezzi e voci libere dell'edizione; da qui si crea quella nuova (solo admin) |

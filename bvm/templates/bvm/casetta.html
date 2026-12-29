@@ -7,18 +7,11 @@
     <div class="col-md-4">{% include "bvm/_campo.html" with f=form.nome %}</div>
     <div class="col-md-4">{% include "bvm/_campo.html" with f=form.posti %}</div>
     {% if form.referente %}<div class="col-md-4">{% include "bvm/_campo.html" with f=form.referente %}</div>{% endif %}
-  </div></div></div>
-  <div class="card mb-3"><div class="card-header">Pagamenti</div><div class="card-body"><div class="row g-3">
-    <div class="col-md-4">{% include "bvm/_campo.html" with f=form.acconto euro=1 %}</div>
-    <div class="col-md-4">{% include "bvm/_campo.html" with f=form.acconto_data %}</div>
-    <div class="col-md-4">{% include "bvm/_campo.html" with f=form.acconto_metodo %}</div>
-    <div class="col-md-4">{% include "bvm/_campo.html" with f=form.saldo euro=1 %}</div>
-    <div class="col-md-4">{% include "bvm/_campo.html" with f=form.saldo_data %}</div>
-    <div class="col-md-4">{% include "bvm/_campo.html" with f=form.saldo_metodo %}</div>
     <div class="col-12">{% include "bvm/_campo.html" with f=form.note %}</div>
   </div></div></div>
 </form>
 <div class="d-flex gap-2 mb-4"><button form="modulo" class="btn btn-primary">Salva</button><a class="btn btn-outline-secondary" href="{% url 'casette' %}">Annulla</a>
+{% if casetta.pk %}<a class="btn btn-outline-secondary" href="{% url 'pagamenti' %}#c{{ casetta.pk }}">Pagamenti</a>{% endif %}
 {% if casetta.pk and not persone %}{% url 'casetta_elimina' casetta.pk as u %}{% include "bvm/_elimina.html" with url=u testo="Eliminare questa casetta?" %}{% endif %}</div>
 {% if casetta.pk %}
 <div class="card"><div class="month-header"><h5>{{ persone|length }} persone</h5><div>Totale <strong>{{ totale|eur }}</strong></div></div>

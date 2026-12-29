@@ -5,7 +5,7 @@ from django.test import TestCase
 from django.urls import reverse
 
 from . import calcoli
-from .models import Casetta, Edizione, Partecipante, Squadra, User, VoceExtra
+from .models import Casetta, Edizione, Pagamento, Partecipante, Squadra, User, VoceExtra
 
 T = Partecipante.Tipo
 
@@ -68,8 +68,8 @@ class CalcoliTest(Base):
         self.persona(tipo=T.BRACCIALE, casetta=False, pagato=True)
         VoceExtra.objects.create(edizione=self.ed, tipo="costo", descrizione="Viaggio", importo=100)
         VoceExtra.objects.create(edizione=self.ed, tipo="entrata", descrizione="Sponsor", importo=40)
-        self.casa.acconto = 200
-        self.casa.save()
+        self.casa.pagamenti.create(tipo="acconto", importo=150, metodo="bonifico")
+        self.casa.pagamenti.create(tipo="saldo", importo=50, metodo="satispay")
         e = calcoli.economics(self.ed)
         # casetta 500, atleti 44, accompagnatore 30, assicurazione 12, bracciale 50, tassa 3*3*1.15, maglietta 7, viaggio 100
         self.assertEqual(e["uscite"], D("753.35"))
@@ -109,14 +109,25 @@ class PagineTest(Base):
         r = self.client.post(url, {"username": "admin@example.com", "password": "una-password-lunga"})
         self.assertContains(r, "Troppi tentativi")
 
-    def test_filtri(self):
-        self.persona("Rossi")
+    def test_iscrizioni_dati_per_filtri_e_ordinamento(self):
+        self.persona("Rossi", maglietta="XL", vestibilita="F", canotta="S")
         self.persona("Verdi", tipo=T.ACCOMPAGNATORE, sesso="F", casetta=False)
-        for q, atteso, escluso in (("q=ross", "Rossi", "Verdi"), ("tipo_casetta=45", "Rossi", "Verdi"), (f"casetta={self.casa.pk}", "Rossi", "Verdi"),
-                                   ("casetta=nessuna", "Verdi", "Rossi"), ("tipo=accompagnatore", "Verdi", "Rossi"), ("sesso=F", "Verdi", "Rossi")):
-            r = self.client.get(f"/iscrizioni/?{q}")
-            self.assertContains(r, atteso)
-            self.assertNotContains(r, escluso)
+        r = self.client.get("/iscrizioni/")
+        self.assertContains(r, f'data-q="Rossi" data-sesso="M" data-tipo="atleta" data-casetta="{self.casa.pk}" data-tipo_casetta="45" data-totale="195.00"')
+        self.assertContains(r, 'data-q="Verdi" data-sesso="F" data-tipo="accompagnatore" data-casetta="nessuna" data-tipo_casetta="" data-totale="30.00"')
+        self.assertContains(r, 'data-v="14">Femminile XL')
+
+    def test_maglietta_maschile_o_femminile(self):
+        self.client.post(reverse("iscritto_nuovo"), self.dati_persona(maglietta="F-XL"))
+        p = Partecipante.objects.get()
+        self.assertEqual((p.maglietta, p.vestibilita), ("XL", "F"))
+        url = reverse("iscritto", args=[p.pk])
+        self.assertContains(self.client.get(url), '<option value="F-XL" selected>Femminile XL</option>', html=True)
+        e = calcoli.economics(self.ed)
+        self.assertEqual(e["taglie_totali"], {"canotte": 0, "f": 1, "m": 0})
+        self.client.post(url, self.dati_persona(maglietta=""))
+        p.refresh_from_db()
+        self.assertEqual((p.maglietta, p.vestibilita), ("", ""))
 
     def test_iscritto_canotta_solo_atleti_e_casetta_piena(self):
         url = reverse("iscritto_nuovo")
@@ -129,16 +140,31 @@ class PagineTest(Base):
 
     def test_non_oltre_le_prenotabili(self):
         Casetta.objects.create(edizione=self.ed, nome="Due", posti=5)
-        r = self.client.post(reverse("casetta_nuova"), {"nome": "Tre", "posti": 4, "acconto": 0, "saldo": 0})
+        r = self.client.post(reverse("casetta_nuova"), {"nome": "Tre", "posti": 4})
         self.assertContains(r, "già occupate")
-        r = self.client.post(reverse("casetta_nuova"), {"nome": "prova", "posti": 6, "acconto": 0, "saldo": 0})
+        r = self.client.post(reverse("casetta_nuova"), {"nome": "prova", "posti": 6})
         self.assertContains(r, "Esiste già")
 
-    def test_pagamento(self):
+    def test_pagamenti(self):
         self.persona()
-        self.client.post(reverse("pagamento", args=[self.casa.pk]), {"acconto": "50", "saldo": "145"})
-        righe, _, totali = calcoli.pagamenti(self.ed)
-        self.assertEqual((righe[0]["differenza"], totali["totale"]), (0, 195))
+        acconto, saldo = (reverse(n, args=[self.casa.pk]) for n in ("nuovo_acconto", "nuovo_saldo"))
+        self.client.post(acconto, {"importo": "50", "metodo": "satispay", "data": "2030-03-01"})
+        self.client.post(saldo, {"importo": "100", "metodo": "contanti", "data": "2030-04-01"})
+        self.client.post(saldo, {"importo": "45", "metodo": "scalato", "data": "2030-04-02"})
+        for sbagliato in ({"importo": "0"}, {"importo": "-5"}, {"metodo": "altro"}, {"data": ""}):
+            r = self.client.post(saldo, {"importo": "10", "metodo": "bonifico", "data": "2030-04-02", **sbagliato}, follow=True)
+            self.assertContains(r, "pagamento non registrato")
+        riga = calcoli.pagamenti(self.ed)[0][0]
+        self.assertEqual((riga["acconto"], riga["saldo"], riga["differenza"]), (50, 145, 0))
+        r = self.client.get(reverse("pagamenti"))
+        self.assertContains(r, "50,00 € · 01/03/2030 · Satispay")
+        self.client.post(reverse("pagamento_elimina", args=[Pagamento.objects.get(importo=45).pk]))
+        self.assertEqual(calcoli.pagamenti(self.ed)[2]["differenza"], 45)
+
+    def test_casetta_con_pagamenti_non_si_elimina(self):
+        self.casa.pagamenti.create(tipo="acconto", importo=10, metodo="bonifico")
+        self.client.post(reverse("casetta_elimina", args=[self.casa.pk]))
+        self.assertTrue(Casetta.objects.filter(pk=self.casa.pk).exists())
 
     def test_live(self):
         url = reverse("live_azione", args=[self.casa.pk])

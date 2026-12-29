@@ -5,8 +5,9 @@ from django.core.cache import cache
 from django.core.exceptions import ValidationError
 from django.db.models import Count
 from django.db.models.functions import Lower
+from django.utils import timezone
 
-from .models import Casetta, Edizione, Partecipante, Squadra, User, VoceExtra
+from .models import Casetta, Edizione, Pagamento, Partecipante, Squadra, User, VoceExtra
 
 MAX_TENTATIVI, BLOCCO_SECONDI = 8, 15 * 60
 
@@ -95,8 +96,7 @@ VociFormSet = forms.inlineformset_factory(Edizione, VoceExtra, form=VoceForm, ex
 class CasettaForm(Stile, forms.ModelForm):
     class Meta:
         model = Casetta
-        fields = ["nome", "posti", "referente", "acconto", "acconto_data", "acconto_metodo",
-                  "saldo", "saldo_data", "saldo_metodo", "note"]
+        fields = ["nome", "posti", "referente", "note"]
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -106,10 +106,12 @@ class CasettaForm(Stile, forms.ModelForm):
             del self.fields["referente"]
 
 
-class PagamentoForm(forms.ModelForm):
+class PagamentoForm(Stile, forms.ModelForm):
+    data = forms.DateField(label="Data", initial=timezone.localdate)
+
     class Meta:
-        model = Casetta
-        fields = ["acconto", "saldo"]
+        model = Pagamento
+        fields = ["importo", "metodo", "data"]
 
 
 class CasettaSceltaField(forms.ModelChoiceField):
@@ -119,14 +121,25 @@ class CasettaSceltaField(forms.ModelChoiceField):
 
 class PartecipanteForm(Stile, forms.ModelForm):
     casetta = CasettaSceltaField(queryset=Casetta.objects.none(), required=False, empty_label="Senza casetta")
+    # Una sola tendina per modello e taglia: "M-XL" = maschile XL
+    maglietta = forms.ChoiceField(required=False, choices=[("", "Nessuna")] + [
+        (modello.label, [(f"{modello}-{t}", f"{modello.label} {t}") for t in Partecipante.Taglia.values])
+        for modello in Partecipante.Vestibilita])
 
     class Meta:
         model = Partecipante
-        exclude = ["edizione", "pagato"]
+        exclude = ["edizione", "pagato", "vestibilita"]
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        p = self.instance
+        if p.maglietta:
+            self.initial["maglietta"] = f"{p.vestibilita or p.sesso}-{p.maglietta}"
         self.fields["casetta"].queryset = self.instance.edizione.casette.annotate(occupati=Count("partecipanti")).order_by(Lower("nome"))
+
+    def clean_maglietta(self):
+        self.instance.vestibilita, _, taglia = self.cleaned_data["maglietta"].partition("-")
+        return taglia
 
 
 class GiocatoriField(forms.ModelMultipleChoiceField):
