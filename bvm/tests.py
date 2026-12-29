@@ -183,6 +183,15 @@ class PagineTest(Base):
         self.assertEqual(fai("annulla"), "dentro")
         self.assertEqual(fai("annulla"), "assegnata")
 
+    def test_live_partecipanti(self):
+        self.casa.referente = self.persona("Rossi")
+        self.casa.save()
+        self.persona("Verdi")
+        r = self.client.get(reverse("live"))
+        self.assertContains(r, "Un altro partecipante")
+        self.assertContains(r, 'data-cognome="Rossi"', 1)
+        self.assertContains(r, 'data-cognome="Verdi"', 1)
+
     def dati_edizione(self, r, anno):
         d = {k: ("" if v is None else v) for k, v in r.context["form"].initial.items()}
         return {**d, "anno": anno}

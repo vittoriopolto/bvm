@@ -1,3 +1,6 @@
+// Per cercare senza badare a maiuscole e accenti
+const semplice = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+
 // Conferma prima di eliminare
 document.querySelectorAll('form[data-conferma]').forEach(f =>
   f.addEventListener('submit', e => { if (!confirm(f.dataset.conferma)) e.preventDefault(); }));
@@ -34,7 +37,6 @@ document.querySelectorAll('form[data-filtri]').forEach(form => {
   const righe = [...document.querySelectorAll(form.dataset.filtri + ' tbody tr')];
   const vuota = righe.find(r => 'vuota' in r.dataset);
   const persone = righe.filter(r => r !== vuota);
-  const semplice = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
   const euro = new Intl.NumberFormat('it-IT', { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: 'always' });
   const applica = () => {
     const filtri = [...new FormData(form)].filter(([, v]) => v.trim());
@@ -61,6 +63,32 @@ document.querySelectorAll('form[data-filtri]').forEach(form => {
   form.addEventListener('reset', () => setTimeout(applica));
   applica();
 });
+
+// Live: il cognome filtra le casette; se è di un ospite, l'elenco si apre da solo
+const cercaLive = document.getElementById('cerca-live');
+if (cercaLive) {
+  const case_ = [...document.querySelectorAll('[data-casa]')];
+  const applica = () => {
+    const testo = semplice(cercaLive.value);
+    let viste = 0;
+    case_.forEach(c => {
+      const nomi = [...c.querySelectorAll('[data-cognome]')];
+      nomi.forEach(n => n.classList.toggle('trovato', !!testo && semplice(n.dataset.cognome).includes(testo)));
+      c.hidden = !!testo && !nomi.some(n => n.classList.contains('trovato'));
+      if (!c.hidden) viste++;
+      const ospiti = c.querySelector('.ospiti');
+      if (ospiti) ospiti.open = !!ospiti.querySelector('.trovato');
+    });
+    document.getElementById('live-vuoto').hidden = viste > 0 || !case_.length;
+    // La ricerca resta passando da "Tutte" a "Da consegnare" ecc.
+    const con = url => { const u = new URL(url); testo ? u.searchParams.set('q', cercaLive.value.trim()) : u.searchParams.delete('q'); return u; };
+    document.querySelectorAll('.filtri-live a').forEach(a => { a.href = con(a.href); });
+    history.replaceState(null, '', con(location.href));
+  };
+  cercaLive.value = new URLSearchParams(location.search).get('q') ?? '';
+  cercaLive.addEventListener('input', applica);
+  if (cercaLive.value) applica();
+}
 
 // Pop-up "Registra pagamento": lo stesso per tutte le casette
 const registra = document.getElementById('registra');

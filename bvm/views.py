@@ -214,7 +214,9 @@ def economics(request, ed):
 
 @con_edizione
 def live(request, ed):
-    tutte = list(ed.casette.select_related("referente").annotate(occupati=Count("partecipanti")).order_by(Lower("nome")))
+    tutte = list(ed.casette.select_related("referente").prefetch_related("partecipanti").order_by(Lower("nome")))
+    for c in tutte:
+        c.altri = [p for p in c.partecipanti.all() if p.pk != c.referente_id]
     stato = request.GET.get("stato", "")
     conteggi = [(s, nome, sum(c.stato == s for c in tutte)) for s, nome in (
         ("da_assegnare", "Da assegnare"), ("assegnata", "Da consegnare"), ("dentro", "Check-in"), ("uscita", "Check-out"))]
