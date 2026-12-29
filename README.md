@@ -42,6 +42,12 @@ Test: `.venv/bin/python manage.py test`
 
 **Il repository è pubblico e l'Excel contiene dati personali: non va mai committato** (`.gitignore` esclude xlsx, csv e database).
 
+## Foglio Google
+
+Il sito copia ogni edizione sul foglio indicato nel configuratore, in tre schede sue (iscrizioni, pagamenti, economics). Va solo dal sito al foglio; le altre schede del file non vengono toccate. Le colonne si cambiano in `COLONNE` dentro `bvm/foglio.py`; documenti, codice fiscale, nascita e indirizzo restano fuori finché `DATI_PERSONALI` è `False`.
+
+Serve la chiave di un utente tecnico Google (service account) in `~/bvm-google.json` sul VPS, mai nel repository, e il foglio condiviso come Editor con la sua email. Poi `sudo systemctl enable --now bvm-foglio.timer`. Log: `journalctl -u bvm-foglio -n 20`.
+
 ## Deploy
 
 Sul VPS in `~/apps/bvm`, servizio `bvm`, porta 8006, dietro Caddy. Prima installazione: `bash deploy/installa.sh bvm.phvitto.app`.

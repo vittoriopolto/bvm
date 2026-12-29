@@ -82,6 +82,28 @@ OnUnitActiveSec=2min
 [Install]
 WantedBy=timers.target
 FINE
+sudo tee "/etc/systemd/system/$APP-foglio.service" > /dev/null <<FINE
+[Unit]
+Description=Copia i dati di BVM sul foglio Google
+ConditionPathExists=$HOME/bvm-google.json
+
+[Service]
+Type=oneshot
+User=$USER
+WorkingDirectory=$CARTELLA
+ExecStart=$CARTELLA/venv/bin/python manage.py aggiorna_foglio
+FINE
+sudo tee "/etc/systemd/system/$APP-foglio.timer" > /dev/null <<FINE
+[Unit]
+Description=Aggiorna ogni 2 minuti il foglio Google di BVM
+
+[Timer]
+OnBootSec=3min
+OnUnitActiveSec=2min
+
+[Install]
+WantedBy=timers.target
+FINE
 sudo systemctl daemon-reload
 sudo systemctl enable --quiet "$APP" "$APP-aggiorna.timer"
 sudo systemctl restart "$APP"

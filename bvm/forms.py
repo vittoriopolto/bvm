@@ -61,6 +61,7 @@ class EdizioneForm(Stile, forms.ModelForm):
         ("Consumazioni", "cup-straw", ["prezzo_spritz_bicchiere", "prezzo_spritz_litro", "prezzo_gin_bicchiere",
                                        "prezzo_gin_litro", "prezzo_birra"]),
         ("Vestiario", "bag", ["costo_maglietta", "costo_canotta", "magliette_ordinate"]),
+        ("Foglio Google", "file-earmark-spreadsheet", ["foglio_google"]),
     ]
 
     class Meta:
@@ -71,7 +72,7 @@ class EdizioneForm(Stile, forms.ModelForm):
             "costo_atleta", "costo_assicurazione", "costo_accompagnatore", "sconto_pernotto", "costo_bracciale", "costo_priority",
             "costo_2x2", "costo_3x3", "costo_4x4",
             "prezzo_spritz_bicchiere", "prezzo_spritz_litro", "prezzo_gin_bicchiere", "prezzo_gin_litro", "prezzo_birra",
-            "costo_maglietta", "costo_canotta", "magliette_ordinate",
+            "costo_maglietta", "costo_canotta", "magliette_ordinate", "foglio_google",
         ]
 
     def zone(self):

@@ -68,6 +68,9 @@ DATABASES = {
     )
 }
 
+# Chiave dell'utente tecnico Google che scrive sui fogli: sta fuori dal repository
+GOOGLE_CHIAVE = os.environ.get("GOOGLE_CHIAVE") or str(Path.home() / "bvm-google.json")
+
 AUTH_USER_MODEL = "bvm.User"
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},

@@ -1,10 +1,11 @@
 from decimal import Decimal as D
+from unittest.mock import patch
 
 from django.core.cache import cache
 from django.test import TestCase
 from django.urls import reverse
 
-from . import calcoli
+from . import calcoli, foglio
 from .models import Casetta, Edizione, Pagamento, Partecipante, Squadra, User, VoceExtra
 
 T = Partecipante.Tipo
@@ -235,3 +236,69 @@ class PagineTest(Base):
         self.assertTrue(u.check_password("beach-volley-77"))
         r = self.client.post(reverse("utente", args=[self.admin.pk]), {**d, "email": "admin@example.com"})
         self.assertContains(r, "almeno un admin")
+
+
+class GoogleFinto:
+    """Risponde come l'API di Google Sheets e ricorda quali schede ci sono."""
+
+    def __init__(self, stato=200):
+        self.stato, self.schede, self.scritture = stato, {0}, []
+
+    def request(self, metodo, url, **kw):
+        if metodo == "POST" and self.stato == 200:
+            self.scritture.append(kw["json"]["requests"])
+            self.schede |= {o["addSheet"]["properties"]["sheetId"] for o in kw["json"]["requests"] if "addSheet" in o}
+        dati = {"sheets": [{"properties": {"sheetId": s}} for s in self.schede]}
+        return type("R", (), {"status_code": self.stato, "json": lambda _: dati})()
+
+
+class FoglioTest(Base):
+    LINK = "https://docs.google.com/spreadsheets/d/1AbCdEfGhIjKlMnOpQrStUvWxYz_-0123456789/edit#gid=0"
+
+    def setUp(self):
+        super().setUp()
+        self.ed.foglio_google = self.LINK
+        self.ed.save()
+        self.google = GoogleFinto()
+
+    def aggiorna(self):
+        self.ed.refresh_from_db()
+        return foglio.aggiorna(self.ed, self.google)
+
+    def test_scrive_solo_se_cambia_e_solo_le_sue_schede(self):
+        p = self.persona()
+        self.assertTrue(self.aggiorna())
+        self.assertFalse(self.aggiorna())
+        p.extra = 10
+        p.save()
+        self.assertTrue(self.aggiorna())
+        nostre = {s for s, _, _ in foglio.SCHEDE}
+        prima, seconda = self.google.scritture
+        self.assertEqual([next(iter(o)) for o in prima], ["addSheet", "updateCells"] * 3)
+        self.assertEqual([next(iter(o)) for o in seconda], ["updateSheetProperties", "updateCells"] * 3)
+        self.assertEqual({o["updateCells"]["range"]["sheetId"] for o in prima + seconda if "updateCells" in o}, nostre)
+
+    def test_niente_dati_personali_e_niente_formule(self):
+        self.persona(codice_fiscale="CFSEGRETO", documento="DOCSEGRETO", indirizzo="VIASEGRETA", luogo_nascita="NATOSEGRETO", note="=1+1")
+        self.aggiorna()
+        testo = str(self.google.scritture)
+        self.assertNotIn("SEGRET", testo)
+        self.assertIn("{'stringValue': '=1+1'}", testo)
+        with patch.object(foglio, "DATI_PERSONALI", True):
+            self.assertIn("CFSEGRETO", str(foglio.scheda_iscrizioni(self.ed)))
+
+    def test_errore_resta_scritto_e_poi_si_riprova(self):
+        self.google.stato = 403
+        with self.assertRaises(foglio.ErroreFoglio):
+            self.aggiorna()
+        self.assertContains(self.client.get(reverse("configuratore")), "Google non dà accesso")
+        self.google.stato = 200
+        self.assertTrue(self.aggiorna())
+        self.assertContains(self.client.get(reverse("configuratore")), "Ultimo aggiornamento")
+
+    def test_link(self):
+        r = self.client.get(reverse("edizione_nuova"))
+        self.assertEqual(r.context["form"].initial["foglio_google"], "")
+        d = {k: ("" if v is None else v) for k, v in r.context["form"].initial.items()}
+        self.assertContains(self.client.post(reverse("edizione_nuova"), {**d, "foglio_google": self.LINK}), "già usato")
+        self.assertContains(self.client.post(reverse("edizione_nuova"), {**d, "foglio_google": "https://example.com/x"}), "Incolla il link")

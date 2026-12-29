@@ -1,3 +1,4 @@
+import re
 from decimal import ROUND_CEILING, Decimal
 
 from django.contrib.auth.models import AbstractUser, BaseUserManager
@@ -109,11 +110,29 @@ class Edizione(models.Model):
     tassa_soggiorno = euro("a persona a notte", help_text="In Economics: tariffa × notti × persone in casetta.")
     notti = models.PositiveSmallIntegerField("notti", default=3)
 
+    foglio_google = models.URLField("link del foglio", blank=True, help_text="Il sito ci copia iscrizioni, pagamenti ed "
+                                    "economics in tre schede sue. Le modifiche si fanno solo qui, non nel foglio.")
+    foglio_impronta = models.CharField(max_length=64, blank=True, editable=False)
+    foglio_aggiornato = models.DateTimeField(null=True, blank=True, editable=False)
+    foglio_errore = models.CharField(max_length=300, blank=True, editable=False)
+
     class Meta:
         ordering = ["-anno"]
 
     def __str__(self):
         return f"BVM {self.anno}"
+
+    @property
+    def foglio_id(self):
+        m = re.match(r"https://docs\.google\.com/spreadsheets/(?:u/\d+/)?d/([\w-]{20,})", self.foglio_google)
+        return m[1] if m else ""
+
+    def clean(self):
+        if self.foglio_google:
+            if not self.foglio_id:
+                raise ValidationError({"foglio_google": "Incolla il link di un foglio Google (docs.google.com/spreadsheets/…)."})
+            if any(e.foglio_id == self.foglio_id for e in Edizione.objects.exclude(pk=self.pk).exclude(foglio_google="")):
+                raise ValidationError({"foglio_google": "Questo foglio è già usato da un'altra edizione: creane uno nuovo."})
 
     def quota_casetta(self, posti):
         return getattr(self, f"quota_{posti}")

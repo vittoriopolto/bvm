@@ -11,3 +11,5 @@ staticfiles/
 *.xls
 *.csv
 *.dump
+# Chiavi
+*google*.json

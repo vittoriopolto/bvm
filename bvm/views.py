@@ -292,7 +292,7 @@ def edizione_nuova(request):
     iniziali = {}
     if ultima:
         iniziali = {f: getattr(ultima, f) for f in EdizioneForm.Meta.fields}
-        iniziali.update(anno=ultima.anno + 1, magliette_ordinate=None)
+        iniziali.update(anno=ultima.anno + 1, magliette_ordinate=None, foglio_google="")
     form = EdizioneForm(request.POST or None, initial=iniziali)
     if request.method == "POST" and form.is_valid():
         with transaction.atomic():
