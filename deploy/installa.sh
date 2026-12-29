@@ -95,11 +95,12 @@ ExecStart=$CARTELLA/venv/bin/python manage.py aggiorna_foglio
 FINE
 sudo tee "/etc/systemd/system/$APP-foglio.timer" > /dev/null <<FINE
 [Unit]
-Description=Aggiorna ogni 2 minuti il foglio Google di BVM
+Description=Aggiorna ogni minuto il foglio Google di BVM
 
 [Timer]
 OnBootSec=3min
-OnUnitActiveSec=2min
+OnUnitActiveSec=1min
+AccuracySec=5s
 
 [Install]
 WantedBy=timers.target

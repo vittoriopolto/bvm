@@ -1,4 +1,4 @@
-"""Lanciato ogni 2 minuti da bvm-foglio.timer: porta sui fogli Google le modifiche fatte nel sito."""
+"""Lanciato ogni minuto da bvm-foglio.timer: porta sui fogli Google le modifiche fatte nel sito."""
 from pathlib import Path
 
 from django.conf import settings

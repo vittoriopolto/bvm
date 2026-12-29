@@ -20,7 +20,7 @@ EURO = {"type": "NUMBER", "pattern": '#,##0.00 "€"'}
 CAMPI_CELLA = "userEnteredValue,userEnteredFormat.numberFormat,userEnteredFormat.textFormat.bold"
 
 # True = nel foglio finiscono anche documenti, codice fiscale, nascita e indirizzo
-DATI_PERSONALI = False
+DATI_PERSONALI = True
 
 
 class ErroreFoglio(Exception):

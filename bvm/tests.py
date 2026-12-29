@@ -278,14 +278,15 @@ class FoglioTest(Base):
         self.assertEqual([next(iter(o)) for o in seconda], ["updateSheetProperties", "updateCells"] * 3)
         self.assertEqual({o["updateCells"]["range"]["sheetId"] for o in prima + seconda if "updateCells" in o}, nostre)
 
-    def test_niente_dati_personali_e_niente_formule(self):
+    def test_dati_personali_e_niente_formule(self):
         self.persona(codice_fiscale="CFSEGRETO", documento="DOCSEGRETO", indirizzo="VIASEGRETA", luogo_nascita="NATOSEGRETO", note="=1+1")
         self.aggiorna()
         testo = str(self.google.scritture)
-        self.assertNotIn("SEGRET", testo)
+        for dato in ("CFSEGRETO", "DOCSEGRETO", "VIASEGRETA", "NATOSEGRETO"):
+            self.assertIn(dato, testo)
         self.assertIn("{'stringValue': '=1+1'}", testo)
-        with patch.object(foglio, "DATI_PERSONALI", True):
-            self.assertIn("CFSEGRETO", str(foglio.scheda_iscrizioni(self.ed)))
+        with patch.object(foglio, "DATI_PERSONALI", False):
+            self.assertNotIn("SEGRET", str(foglio.scheda_iscrizioni(self.ed)))
 
     def test_errore_resta_scritto_e_poi_si_riprova(self):
         self.google.stato = 403
