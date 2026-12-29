@@ -1,0 +1,14 @@
+{% extends "base.html" %}{% load bvm %}{% block title %}Casette{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2"><h2 class="page-title mb-0">Casette {{ edizione.anno }}</h2>
+  <a class="btn btn-primary" href="{% url 'casetta_nuova' %}"><i class="bi bi-plus-lg me-1"></i>Nuova casetta</a></div>
+{% include "bvm/_disponibilita.html" %}
+<div class="card"><div class="table-responsive"><table class="table table-hover mb-0">
+  <thead><tr><th>Casetta</th><th>Tipo</th><th>Persone</th><th>Referente</th><th>Casa reale</th><th>Note</th></tr></thead><tbody>
+  {% for c in casette %}<tr>
+    <td class="fw-semibold"><a class="text-reset" href="{% url 'casetta' c.pk %}">{{ c.nome }}</a></td><td>{{ c.get_posti_display }}</td>
+    <td>{{ c.occupati }}/{{ c.posti }}{% if c.occupati < c.posti %} <span class="badge badge-verificare">incompleta</span>{% endif %}</td>
+    <td>{{ c.referente|default:"–" }}</td><td>{{ c.numero_reale|default:"–" }}</td><td class="nota small text-muted">{{ c.note|truncatechars:70 }}</td></tr>
+  {% empty %}<tr><td colspan="6" class="text-center text-muted py-4">Nessuna casetta prenotata.</td></tr>{% endfor %}
+</tbody></table></div></div>
+{% endblock %}

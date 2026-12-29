@@ -1,0 +1,59 @@
+{% load static %}<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>{% block title %}{% endblock %} · BVM</title>
+  <link href="{% static 'vendor/bootstrap/bootstrap.min.css' %}" rel="stylesheet">
+  <link href="{% static 'vendor/icons/bootstrap-icons.min.css' %}" rel="stylesheet">
+  <link href="{% static 'vendor/inter/inter.css' %}" rel="stylesheet">
+  <link href="{% static 'css/app.css' %}" rel="stylesheet">
+</head>
+<body>
+{% if user.is_authenticated %}
+{% with p=request.path %}
+<nav class="navbar navbar-expand-xl navbar-dark bvt-nav">
+  <div class="container-fluid px-lg-4">
+    <a class="navbar-brand bvt-brand" href="{% url 'home' %}">BV<span>M</span></a>
+    {% if edizione %}
+    <form method="post" action="{% url 'cambia_edizione' %}" class="me-3">{% csrf_token %}
+      <select name="anno" class="form-select form-select-sm scelta-anno" aria-label="Edizione" onchange="this.form.submit()">
+        {% for e in edizioni %}<option value="{{ e.anno }}" {% if e == edizione %}selected{% endif %}>{{ e.anno }}</option>{% endfor %}
+      </select>
+    </form>
+    {% endif %}
+    <button class="navbar-toggler ms-auto" type="button" data-bs-toggle="collapse" data-bs-target="#nav" aria-label="Menu"><span class="navbar-toggler-icon"></span></button>
+    <div class="collapse navbar-collapse" id="nav">
+      <ul class="navbar-nav me-auto">
+        <li class="nav-item"><a class="nav-link {% if '/iscrizioni' in p %}active{% endif %}" href="{% url 'iscrizioni' %}"><i class="bi bi-people me-1"></i>Iscrizioni</a></li>
+        <li class="nav-item"><a class="nav-link {% if '/casette' in p %}active{% endif %}" href="{% url 'casette' %}"><i class="bi bi-house-door me-1"></i>Casette</a></li>
+        <li class="nav-item"><a class="nav-link {% if '/squadre' in p %}active{% endif %}" href="{% url 'squadre' %}"><i class="bi bi-trophy me-1"></i>Squadre</a></li>
+        <li class="nav-item"><a class="nav-link {% if '/pagamenti' in p %}active{% endif %}" href="{% url 'pagamenti' %}"><i class="bi bi-cash-stack me-1"></i>Pagamenti</a></li>
+        {% if user.is_admin_app %}<li class="nav-item"><a class="nav-link {% if '/economics' in p %}active{% endif %}" href="{% url 'economics' %}"><i class="bi bi-pie-chart me-1"></i>Economics</a></li>{% endif %}
+        <li class="nav-item"><a class="nav-link {% if '/live' in p %}active{% endif %}" href="{% url 'live' %}"><i class="bi bi-key me-1"></i>Live</a></li>
+        {% if user.is_admin_app %}
+        <li class="nav-item"><a class="nav-link {% if '/configuratore' in p %}active{% endif %}" href="{% url 'configuratore' %}"><i class="bi bi-sliders me-1"></i>Configuratore</a></li>
+        <li class="nav-item"><a class="nav-link {% if '/utenti' in p %}active{% endif %}" href="{% url 'utenti' %}"><i class="bi bi-person-gear me-1"></i>Utenti</a></li>
+        {% endif %}
+      </ul>
+      <div class="d-flex align-items-center gap-3 py-2 py-xl-0">
+        <a href="{% url 'password_change' %}" class="text-white-50 text-decoration-none small" title="Cambia password"><i class="bi bi-person-circle me-1"></i>{{ user.nome }} <span class="badge bvt-role ms-1">{{ user.get_ruolo_display }}</span></a>
+        <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="btn btn-sm btn-outline-light">Esci</button></form>
+      </div>
+    </div>
+  </div>
+</nav>
+{% endwith %}
+{% endif %}
+<main class="container-fluid px-3 px-lg-4 py-4 {% block larghezza %}{% endblock %}">
+  {% for m in messages %}
+  <div class="alert alert-{% if m.tags == 'error' %}danger{% else %}{{ m.tags }}{% endif %} alert-dismissible fade show">{{ m }}<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Chiudi"></button></div>
+  {% endfor %}
+  {% block content %}{% endblock %}
+</main>
+<footer class="bvt-footer text-center small py-3">© {% now "Y" %} BVM · Beach Volley Marathon</footer>
+<script src="{% static 'vendor/bootstrap/bootstrap.bundle.min.js' %}"></script>
+<script src="{% static 'js/app.js' %}"></script>
+</body>
+</html>

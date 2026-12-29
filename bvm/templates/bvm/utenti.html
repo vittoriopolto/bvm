@@ -1,0 +1,6 @@
+{% extends "base.html" %}{% block title %}Utenti{% endblock %}{% block larghezza %}stretta{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4"><h2 class="page-title mb-0">Utenti</h2><a class="btn btn-primary" href="{% url 'utente_nuovo' %}"><i class="bi bi-plus-lg me-1"></i>Nuovo utente</a></div>
+<div class="card"><table class="table table-hover mb-0"><thead><tr><th>Nome</th><th>Email</th><th>Ruolo</th><th></th></tr></thead><tbody>{% for u in utenti %}<tr><td class="fw-semibold"><a class="text-reset" href="{% url 'utente' u.pk %}">{{ u.nome }}</a></td><td>{{ u.email }}</td><td>{{ u.get_ruolo_display }}</td><td>{% if not u.is_active %}<span class="badge bg-secondary">disattivato</span>{% endif %}</td></tr>{% endfor %}</tbody></table></div>
+<p class="small text-muted mt-3">Lo staff gestisce iscrizioni, casette, squadre, pagamenti e live. Economics, configuratore e utenti sono solo per gli admin.</p>
+{% endblock %}

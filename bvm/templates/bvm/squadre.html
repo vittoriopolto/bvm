@@ -1,0 +1,12 @@
+{% extends "base.html" %}{% load bvm %}{% block title %}Squadre{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2"><h2 class="page-title mb-0">Squadre {{ edizione.anno }}</h2>
+  <a class="btn btn-primary" href="{% url 'squadra_nuova' %}"><i class="bi bi-plus-lg me-1"></i>Nuova squadra</a></div>
+{% regroup squadre by categoria as gruppi %}
+{% for g in gruppi %}<div class="card mb-4"><div class="month-header"><h5>{{ g.grouper }}</h5><div class="small">{{ g.list|length }} squadre</div></div>
+<div class="table-responsive"><table class="table table-hover mb-0"><thead><tr><th style="width:22%">Squadra</th><th style="width:10%">Genere</th><th>Giocatori</th><th class="text-end" style="width:12%">A testa</th></tr></thead><tbody>
+{% for s in g.list %}<tr><td class="fw-semibold"><a class="text-reset" href="{% url 'squadra' s.pk %}">{{ s.nome }}</a></td><td>{{ s.get_genere_display }}</td>
+<td class="small">{% for p in s.giocatori.all %}{{ p }}{% if not forloop.last %}, {% endif %}{% endfor %}{% if s.esterni %}{% if s.giocatori.all %}, {% endif %}<em class="text-muted">{{ s.esterni }} (non iscritti)</em>{% endif %}</td>
+<td class="text-end">{{ s|quota:edizione|eur }}</td></tr>{% endfor %}</tbody></table></div></div>
+{% empty %}<div class="card"><div class="card-body text-center text-muted">Nessuna squadra.</div></div>{% endfor %}
+{% endblock %}

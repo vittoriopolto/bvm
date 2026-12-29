@@ -1,0 +1,13 @@
+.venv/
+venv/
+__pycache__/
+*.pyc
+.env
+*.sqlite3
+staticfiles/
+.DS_Store
+# Dati personali: mai nel repository
+*.xlsx
+*.xls
+*.csv
+*.dump

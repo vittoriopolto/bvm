@@ -1,0 +1,10 @@
+{% extends "base.html" %}{% block title %}Utente{% endblock %}{% block larghezza %}stretta{% endblock %}
+{% block content %}
+<h2 class="page-title mb-4">{% if utente.pk %}Modifica utente{% else %}Nuovo utente{% endif %}</h2>
+<form method="post" class="card" style="max-width:640px"><div class="card-body">{% csrf_token %}{{ form.non_field_errors }}<div class="row g-3">
+<div class="col-md-6">{% include "bvm/_campo.html" with f=form.first_name %}</div><div class="col-md-6">{% include "bvm/_campo.html" with f=form.last_name %}</div>
+<div class="col-md-8">{% include "bvm/_campo.html" with f=form.email %}</div><div class="col-md-4">{% include "bvm/_campo.html" with f=form.ruolo %}</div>
+<div class="col-md-8">{% include "bvm/_campo.html" with f=form.password %}<div class="form-text">Almeno 10 caratteri.{% if utente.pk %} Vuota = resta quella attuale.{% endif %}</div></div>
+<div class="col-md-4 d-flex align-items-center"><div class="form-check">{{ form.is_active }} <label class="form-check-label" for="{{ form.is_active.id_for_label }}">Attivo</label></div></div>
+</div><div class="mt-4"><button class="btn btn-primary">Salva</button> <a class="btn btn-outline-secondary" href="{% url 'utenti' %}">Annulla</a></div></div></form>
+{% endblock %}

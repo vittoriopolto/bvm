@@ -1,0 +1,16 @@
+{% extends "base.html" %}{% load bvm %}{% block title %}Squadra{% endblock %}{% block larghezza %}stretta{% endblock %}
+{% block content %}
+<h2 class="page-title mb-4">{% if squadra.pk %}{{ squadra.nome }}{% else %}Nuova squadra {{ edizione.anno }}{% endif %}</h2>
+<form method="post" id="modulo">{% csrf_token %}{{ form.non_field_errors }}
+  <div class="card mb-3"><div class="card-body"><div class="row g-3">
+    <div class="col-md-6">{% include "bvm/_campo.html" with f=form.nome %}</div>
+    <div class="col-md-3">{% include "bvm/_campo.html" with f=form.categoria %}</div>
+    <div class="col-md-3">{% include "bvm/_campo.html" with f=form.genere %}</div>
+    <div class="col-12">{% include "bvm/_campo.html" with f=form.esterni %}</div>
+  </div></div></div>
+  <div class="card mb-3"><div class="card-header d-flex justify-content-between align-items-center"><span>Giocatori iscritti</span><input type="search" class="form-control form-control-sm" style="max-width:220px" placeholder="Cerca…" aria-label="Cerca giocatore" data-cerca="#giocatori"></div>
+  <div class="card-body">{{ form.giocatori.errors }}<div id="giocatori">{{ form.giocatori }}</div></div></div>
+</form>
+<div class="d-flex gap-2"><button form="modulo" class="btn btn-primary">Salva</button><a class="btn btn-outline-secondary" href="{% url 'squadre' %}">Annulla</a>
+{% if squadra.pk %}{% url 'squadra_elimina' squadra.pk as u %}{% include "bvm/_elimina.html" with url=u testo="Eliminare questa squadra?" %}{% endif %}</div>
+{% endblock %}

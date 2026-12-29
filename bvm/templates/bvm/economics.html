@@ -1,0 +1,31 @@
+{% extends "base.html" %}{% load bvm %}{% block title %}Economics{% endblock %}
+{% block content %}
+<h2 class="page-title mb-4">Economics {{ edizione.anno }}</h2>
+<div class="row g-3 mb-4">
+  <div class="col-sm-6 col-xl-3"><div class="card stat"><div class="card-body"><div class="small text-muted">Ingressi previsti</div><div class="v">{{ previsti|eur }}</div><div class="small text-muted">incassati {{ ricevuti|eur }}</div></div></div></div>
+  <div class="col-sm-6 col-xl-3"><div class="card stat"><div class="card-body"><div class="small text-muted">Uscite</div><div class="v">{{ uscite|eur }}</div><div class="small text-muted">di cui costi fissi {{ costi_fissi|eur }}</div></div></div></div>
+  <div class="col-sm-6 col-xl-3"><div class="card stat"><div class="card-body"><div class="small text-muted">Cassa netta sull'incassato</div><div class="v {% if risultato_cassa < 0 %}text-danger{% else %}text-success{% endif %}">{{ risultato_cassa|eur }}</div><div class="small text-muted">prevista {{ risultato_previsto|eur }}</div></div></div></div>
+  <div class="col-sm-6 col-xl-3"><div class="card stat"><div class="card-body"><div class="small text-muted">Con investimento BVT</div><div class="v">{{ risultato_con_investimento|eur }}</div><div class="small text-muted">investimento {{ investimento|eur }}</div></div></div></div>
+</div>
+<div class="row g-4">
+<div class="col-xl-7">
+  <div class="card mb-4"><div class="month-header"><h5>Uscite</h5><strong>{{ uscite|eur }}</strong></div><div class="table-responsive"><table class="table table-sm mb-0">
+    <thead><tr><th>Voce</th><th class="text-end">N°</th><th class="text-end">Costo</th><th class="text-end">Totale</th></tr></thead><tbody>
+    {% for g in gruppi %}<tr class="table-light fw-bold"><td colspan="3">{{ g.nome }}</td><td class="text-end text-nowrap">{{ g.totale|eur }}</td></tr>
+      {% for r in g.righe %}<tr class="{% if not r.totale %}text-muted{% endif %}"><td class="ps-3">{{ r.nome }}</td><td class="text-end">{{ r.n }}</td><td class="text-end text-nowrap">{{ r.costo|eur }}</td><td class="text-end text-nowrap">{{ r.totale|eur }}</td></tr>{% endfor %}{% endfor %}
+    <tr class="table-light fw-bold"><td colspan="3">Costi fissi <a class="fw-normal small ms-2" href="{% url 'configuratore' %}#voci">modifica</a></td><td class="text-end text-nowrap">{{ costi_fissi|eur }}</td></tr>
+    {% for v in voci.costo %}<tr><td class="ps-3" colspan="3">{{ v.descrizione }}</td><td class="text-end text-nowrap">{{ v.importo|eur }}</td></tr>{% endfor %}
+    </tbody></table></div></div>
+</div>
+<div class="col-xl-5">
+  <div class="card mb-4"><div class="month-header"><h5>Ingressi</h5><strong>{{ previsti|eur }}</strong></div><table class="table table-sm mb-0"><tbody>
+    <tr><td>Quote degli iscritti</td><td class="text-end">{{ da_iscritti|eur }}</td></tr>
+    {% for v in voci.entrata %}<tr><td>{{ v.descrizione }}</td><td class="text-end">{{ v.importo|eur }}</td></tr>{% endfor %}
+    <tr class="fw-bold table-light"><td>Previsti</td><td class="text-end">{{ previsti|eur }}</td></tr>
+    <tr><td>Incassati</td><td class="text-end">{{ ricevuti|eur }}</td></tr>
+    <tr class="{% if da_incassare %}text-danger{% endif %}"><td>Da incassare</td><td class="text-end">{{ da_incassare|eur }}</td></tr></tbody></table></div>
+  {% if voci.investimento %}<div class="card mb-4"><div class="month-header"><h5>Investimento BVT</h5><strong>{{ investimento|eur }}</strong></div><table class="table table-sm mb-0"><tbody>{% for v in voci.investimento %}<tr><td>{{ v.descrizione }}</td><td class="text-end">{{ v.importo|eur }}</td></tr>{% endfor %}</tbody></table></div>{% endif %}
+  <div class="card mb-4"><div class="month-header"><h5>Iscritti</h5><strong>{{ n_iscritti }}</strong></div><table class="table table-sm mb-0"><tbody>{% for nome,n in tipi %}<tr><td>{{ nome }}</td><td class="text-end">{{ n }}</td></tr>{% endfor %}<tr class="table-light"><td>Casette</td><td class="text-end">{{ n_casette }}</td></tr><tr class="table-light"><td>Squadre</td><td class="text-end">{{ n_squadre }}</td></tr></tbody></table></div>
+  <div class="card mb-4"><div class="month-header"><h5>Taglie</h5><div class="small">{{ magliette_scelte }} magliette scelte</div></div><table class="table table-sm mb-0"><thead><tr><th>Taglia</th><th class="text-end">Canotte</th><th class="text-end">Magliette F</th><th class="text-end">Magliette M</th></tr></thead><tbody>{% for t in taglie %}<tr><td class="fw-semibold">{{ t.taglia }}</td><td class="text-end">{{ t.canotte }}</td><td class="text-end">{{ t.f }}</td><td class="text-end">{{ t.m }}</td></tr>{% endfor %}</tbody></table></div>
+</div></div>
+{% endblock %}

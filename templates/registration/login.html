@@ -1,0 +1,16 @@
+{% load static %}<!doctype html>
+<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex"><title>Accedi · BVM</title>
+<link href="{% static 'vendor/bootstrap/bootstrap.min.css' %}" rel="stylesheet">
+<link href="{% static 'vendor/inter/inter.css' %}" rel="stylesheet">
+<link href="{% static 'css/app.css' %}" rel="stylesheet"></head>
+<body><div class="login-wrap px-3"><div class="card login-card p-4">
+  <div class="text-center mb-4"><div class="bvt-brand fs-1 text-dark">BV<span>M</span></div><div class="text-muted small">Beach Volley Marathon</div></div>
+  {% if form.errors %}<div class="alert alert-danger py-2">{% for e in form.non_field_errors %}{{ e }}{% empty %}Email o password errati.{% endfor %}</div>{% endif %}
+  <form method="post">{% csrf_token %}
+    <div class="mb-3"><label class="form-label" for="email">Email</label><input id="email" type="email" name="username" class="form-control" autocomplete="username" required autofocus></div>
+    <div class="mb-4"><label class="form-label" for="pw">Password</label><input id="pw" type="password" name="password" class="form-control" autocomplete="current-password" required></div>
+    <input type="hidden" name="next" value="{{ next }}">
+    <button class="btn btn-primary w-100 fw-semibold">Accedi</button>
+  </form>
+</div></div></body></html>

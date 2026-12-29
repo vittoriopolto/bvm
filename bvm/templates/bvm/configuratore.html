@@ -1,0 +1,16 @@
+{% extends "base.html" %}{% load bvm %}{% block title %}Configuratore{% endblock %}{% block larghezza %}stretta{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2"><h2 class="page-title mb-0">{% if nuova %}Nuova edizione{% else %}Configuratore {{ edizione.anno }}{% endif %}</h2>
+{% if not nuova %}<a class="btn btn-outline-primary" href="{% url 'edizione_nuova' %}"><i class="bi bi-plus-lg me-1"></i>Nuova edizione</a>{% endif %}</div>
+{% if ultima %}<div class="alert alert-secondary">I valori sono quelli di {{ ultima }}: controllali e aggiornali prima di salvare.</div>{% endif %}
+<form method="post">{% csrf_token %}{% if form.errors %}<div class="alert alert-danger">Controlla i campi segnati in rosso.</div>{% endif %}
+  <div class="card mb-3"><div class="card-body"><div class="row"><div class="col-md-3">{% include "bvm/_campo.html" with f=form.anno %}</div></div></div></div>
+  <div class="row g-3">{% for titolo,icona,campi in form.zone %}<div class="col-lg-6"><div class="card h-100"><div class="card-header"><i class="bi bi-{{ icona }} me-2 text-danger"></i>{{ titolo }}</div><div class="card-body"><div class="row g-3">
+    {% for f in campi %}<div class="col-sm-6">{% if f.field.decimal_places %}{% include "bvm/_campo.html" with euro=1 %}{% else %}{% include "bvm/_campo.html" %}{% endif %}</div>{% endfor %}</div></div></div></div>{% endfor %}</div>
+  {% if voci %}<h4 class="fw-bold mt-4 mb-3" id="voci">Voci libere per Economics</h4><div class="row g-3">
+  {% for tipo,etichetta,fs in voci %}<div class="col-lg-{% if forloop.first %}12{% else %}6{% endif %}"><div class="card h-100"><div class="card-header">{{ etichetta }}</div><div class="card-body" data-voci="{{ tipo }}">{{ fs.management_form }}{{ fs.non_form_errors }}
+    <div data-righe>{% for f in fs %}{% include "bvm/_voce.html" %}{% endfor %}</div><template>{% include "bvm/_voce.html" with f=fs.empty_form %}</template>
+    <button type="button" class="btn btn-sm btn-outline-dark" data-aggiungi><i class="bi bi-plus-lg me-1"></i>Aggiungi voce</button></div></div></div>{% endfor %}</div>{% endif %}
+  <div class="barra-salva"><button class="btn btn-primary btn-lg">Salva</button></div>
+</form>
+{% endblock %}
