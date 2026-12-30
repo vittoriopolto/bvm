@@ -31,3 +31,22 @@ jobs:
       - run: pip install -r requirements.txt
       - run: python manage.py makemigrations --check --dry-run
       - run: python manage.py test
+
+  deploy:
+    needs: test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    concurrency: deploy
+    steps:
+      - name: Aggiorna il sito sul VPS
+        env:
+          CHIAVE: ${{ secrets.DEPLOY_SSH_KEY }}
+        run: |
+          if [ -z "$CHIAVE" ]; then
+            echo "::error::Manca il secret DEPLOY_SSH_KEY: il sito non è stato aggiornato."
+            exit 1
+          fi
+          mkdir -p ~/.ssh
+          echo "185.33.146.112 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIGq8cJvSpYKGx45FgxtmW5q+fFyyswDeCeuF5pbx4YV4" >> ~/.ssh/known_hosts
+          (umask 077; printf '%s\n' "$CHIAVE" > ~/.ssh/deploy)
+          ssh -i ~/.ssh/deploy -o IdentitiesOnly=yes phvitto@185.33.146.112 bvm
